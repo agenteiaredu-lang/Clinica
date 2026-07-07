@@ -1,0 +1,108 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Safety Net (Default-deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Safely checks if the current user has the doctor role assigned
+    function isDoctor() {
+      return isSignedIn() && (
+        (request.auth.token.keys().hasAll(['email']) && (
+          request.auth.token.email.matches('.*doctor.*') || 
+          request.auth.token.email.matches('.*admin.*')
+        )) || 
+        request.auth.uid == 'doctor_modena_admin' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'doctor')
+      );
+    }
+
+    // --- COLLECTIONS RULES ---
+
+    // Users Collection (Profile / Role mappings)
+    match /users/{userId} {
+      allow get: if isSignedIn() && (isOwner(userId) || isDoctor());
+      allow list: if isDoctor();
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isOwner(userId) && (
+        // Restrict changing roles unless they are already a doctor/admin
+        (!request.resource.data.keys().hasAll(['role']) || request.resource.data.role == 'patient' || isDoctor())
+      );
+      allow delete: if isDoctor();
+    }
+
+    // Doctors Collection (Public viewable, writable only by authorized clinical staff)
+    match /doctors/{doctorId} {
+      allow read: if true; // Publicly viewable so patient/landing page can see medical directory
+      allow write: if isDoctor();
+    }
+
+    // Patients Collection (Clinical record registry)
+    match /patients/{patientId} {
+      allow get: if isSignedIn() && (isOwner(patientId) || isDoctor());
+      allow list: if isDoctor();
+      allow create, update: if isSignedIn() && (isOwner(patientId) || isDoctor());
+      allow delete: if isDoctor();
+    }
+
+    // Appointments Collection
+    match /appointments/{appointmentId} {
+      // Allow single document fetching if owner or doctor
+      allow get: if isSignedIn() && (
+        isDoctor() || 
+        (resource != null && (resource.data.patientId == request.auth.uid || resource.data.patientEmail == request.auth.token.email))
+      );
+      
+      // Secure List Queries: Client query must filter specifically by owner's fields
+      allow list: if isSignedIn() && (
+        isDoctor() || 
+        (resource != null && (resource.data.patientId == request.auth.uid || resource.data.patientEmail == request.auth.token.email))
+      );
+
+      // Creation allows patient to reserve or doctor to register
+      allow create: if isSignedIn() && (
+        isDoctor() || 
+        (request.resource.data.patientId == request.auth.uid || request.resource.data.patientEmail == request.auth.token.email)
+      );
+
+      // Update allowed by the patient to cancel/modify or doctor to manage
+      allow update: if isSignedIn() && (
+        isDoctor() || 
+        (resource != null && (resource.data.patientId == request.auth.uid || resource.data.patientEmail == request.auth.token.email))
+      );
+
+      allow delete: if isDoctor();
+    }
+
+    // Medical Records Collection
+    match /medicalRecords/{recordId} {
+      allow get: if isSignedIn() && (
+        isDoctor() || 
+        (resource != null && resource.data.patientId == request.auth.uid)
+      );
+
+      allow list: if isSignedIn() && (
+        isDoctor() || 
+        (resource != null && resource.data.patientId == request.auth.uid)
+      );
+
+      allow write: if isDoctor();
+    }
+  }
+}

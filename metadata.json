@@ -1,0 +1,6 @@
+{
+  "name": "Clínica Modena",
+  "description": "Portal de gestión médica inteligente con agenda de citas, historiales clínicos completos para pacientes y chat asistido por Gemini AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

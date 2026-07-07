@@ -1,0 +1,12 @@
+{
+  "firestore": [
+    {
+      "database": "(default)",
+      "rules": "firestore.rules"
+    },
+    {
+      "database": "ai-studio-clnicamodena-f8f3b6f6-10c4-46f1-90fa-bb42ac6fbb6c",
+      "rules": "firestore.rules"
+    }
+  ]
+}
