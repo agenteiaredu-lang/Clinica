@@ -296,7 +296,7 @@ export default function PatientPortal({ user, onLogout, onSwitchRole }: PatientP
                 onClick={onSwitchRole}
                 className="bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold px-3.5 py-2.5 rounded-none uppercase tracking-widest flex items-center gap-1.5 shadow-sm transition-all animate-pulse"
               >
-                Cambiar a Vista Médico
+                Vista Médico
               </button>
             )}
             <div className="hidden sm:flex items-center bg-slate-50 rounded-none px-3 py-1.5 border border-slate-200">

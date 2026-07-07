@@ -282,7 +282,7 @@ export default function DoctorDashboard({ user, onLogout, onSwitchRole }: Doctor
                 onClick={onSwitchRole}
                 className="bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold px-3.5 py-2.5 rounded-none uppercase tracking-widest flex items-center gap-1.5 shadow-sm transition-all"
               >
-                Cambiar a Vista Paciente
+                Vista Paciente
               </button>
             )}
             <span className="text-[10px] bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold px-3 py-1.5 rounded-none uppercase tracking-widest flex items-center gap-1.5">
